@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tvůrce vlakových jízdních řádů</title>
+<style>
+:root{--blue:#123b70;--blue2:#0756a5;--pale:#eaf2fb;--ink:#172538;--muted:#607086;--line:#d7e0eb;--bg:#f3f6fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Arial,Helvetica,sans-serif}
+header{background:linear-gradient(120deg,#092c56,#1761a7);color:white;padding:25px max(20px,calc((100% - 1120px)/2));}
+.brand{display:flex;align-items:center;gap:14px}.logo{width:48px;height:48px;border:2px solid #fff;border-radius:12px;display:grid;place-items:center;font-size:25px}
+h1{font-size:clamp(22px,4vw,32px);margin:0}header p{margin:5px 0 0;color:#d9e8f8}
+main{max-width:1120px;margin:22px auto;padding:0 16px 40px}.layout{display:grid;grid-template-columns: minmax(0,1.15fr) minmax(290px,.85fr);gap:18px}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 4px 16px #17385c0a;margin-bottom:18px}
+h2{font-size:19px;color:var(--blue);margin:0 0 15px}.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-weight:700;font-size:13px;color:#40536a;margin-bottom:5px}input,select{width:100%;padding:10px 11px;border:1px solid #bdcad9;border-radius:8px;font:inherit;background:#fff;color:var(--ink)}input:focus,select:focus{outline:2px solid #9bc5f0;border-color:var(--blue2)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.btn{border:0;border-radius:8px;padding:10px 14px;font-weight:700;cursor:pointer;background:var(--blue);color:#fff}.btn:hover{filter:brightness(1.1)}.btn.secondary{background:var(--pale);color:var(--blue)}.btn.danger{background:#a83232}.btn.small{padding:7px 10px;font-size:13px}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:500px}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line)}th{background:#f1f5fa;color:#314a68;font-size:13px}td input{min-width:100px;padding:8px}
+.station-name{min-width:170px}.row-actions{white-space:nowrap}.empty{text-align:center;color:var(--muted);padding:24px}
+.preview-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:3px solid var(--blue);padding-bottom:12px;margin-bottom:12px}.preview-head h3{margin:0;color:var(--blue);font-size:21px}.muted{color:var(--muted);font-size:13px}
+.preview table{min-width:0}.preview th,.preview td{padding:9px 6px}.operator-tag{display:inline-block;background:var(--pale);color:var(--blue);font-weight:700;padding:4px 8px;border-radius:5px}
+.graph-wrap{overflow-x:auto}.graph{width:100%;min-width:420px;height:auto;display:block;background:#fbfdff;border:1px solid var(--line);border-radius:9px}
+.status{color:var(--muted);font-size:13px;min-height:18px;margin-top:8px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.field-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.field-grid{grid-template-columns:1fr}.panel{padding:14px}}
+@media print{
+ body{background:white}.no-print,header .sub,footer{display:none!important}main{max-width:none;margin:0;padding:0}.layout{display:block}.panel{box-shadow:none;border:0;padding:0;margin:0 0 18px;break-inside:avoid}.editor,.graph-panel{display:none!important}.preview table{font-size:12px}.preview-head h3{font-size:20px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="logo">🚆</div><div><h1>Tvůrce vlakových jízdních řádů</h1><p class="sub">Jednoduchý editor jízdních řádů • vzhled inspirovaný ČD</p></div></div>
+</header>
+<main>
+ <div class="layout">
+  <section class="editor">
+   <div class="panel">
+    <h2>1. Údaje o vlaku</h2>
+    <div class="field-grid">
+     <div><label for="trainNo">Číslo vlaku</label><input id="trainNo" value="R 123" placeholder="Např. R 123"></div>
+     <div><label for="trainName">Název vlaku (nepovinné)</label><input id="trainName" placeholder="Např. Labe"></div>
+     <div><label for="operator">Dopravce</label><select id="operator"><option>České dráhy</option><option>RegioJet</option><option>ARRIVA</option><option>Leo Express</option><option>GW Train Regio</option><option>Jiný dopravce</option></select></div>
+     <div><label for="route">Trasa / směr</label><input id="route" value="Praha hl.n. – Ústí nad Labem hl.n."></div>
+     <div><label for="date">Platnost / datum</label><input id="date" placeholder="Např. od 1. 1. 2027"></div>
+     <div><label for="trainType">Druh vlaku</label><select id="trainType"><option>Osobní vlak (Os)</option><option>Spěšný vlak (Sp)</option><option>Rychlík (R)</option><option>Expres (Ex)</option><option>EuroCity (EC)</option><option>InterCity (IC)</option><option>Jiný</option></select></div>
+    </div>
+   </div>
+   <div class="panel">
+    <h2>2. Stanice a časy</h2>
+    <div class="table-wrap">
+     <table id="editorTable"><thead><tr><th>Stanice</th><th>Příjezd</th><th>Odjezd</th><th>Akce</th></tr></thead><tbody id="stationRows"></tbody></table>
+    </div>
+    <div class="actions">
+     <button class="btn" id="addStation" type="button">＋ Přidat stanici</button>
+     <button class="btn secondary" id="sample" type="button">Vložit ukázkovou trasu</button>
+    </div>
+    <div class="status" id="editStatus" aria-live="polite"></div>
+   </div>
+   <div class="panel no-print">
+    <h2>3. Uložení a export</h2>
+    <div class="actions">
+     <button class="btn" id="save" type="button">Uložit jízdní řád</button>
+     <button class="btn secondary" id="load" type="button">Načíst uložený</button>
+     <button class="btn secondary" id="export" type="button">Stáhnout zálohu JSON</button>
+     <button class="btn secondary" id="pdf" type="button">Tisk / uložit jako PDF</button>
+     <button class="btn danger" id="clear" type="button">Vymazat editor</button>
+    </div>
+    <div class="status" id="saveStatus" aria-live="polite">Ukládání probíhá pouze v tomto prohlížeči.</div>
+   </div>
+  </section>
+  <section>
+   <div class="panel preview">
+    <div class="preview-head">
+     <div><div class="muted">JÍZDNÍ ŘÁD • VLAK</div><h3 id="pTrain">R 123</h3><div id="pName" class="muted"></div></div>
+     <div style="text-align:right"><span class="operator-tag" id="pOperator">České dráhy</span><div class="muted" id="pDate" style="margin-top:7px"></div></div>
+    </div>
+    <div style="font-weight:700;margin-bottom:12px" id="pRoute">Praha hl.n. – Ústí nad Labem hl.n.</div>
+    <table><thead><tr><th>Stanice</th><th>Příjezd</th><th>Odjezd</th></tr></thead><tbody id="previewRows"></tbody></table>
+    <p class="muted" style="margin:12px 0 0">Časy a zastávky jsou uživatelsky zadané. Před cestou ověřte skutečný jízdní řád u dopravce.</p>
+   </div>
+   <div class="panel graph-panel">
+    <h2>Grafikon jízdy</h2>
+    <div class="graph-wrap"><svg id="graph" class="graph" viewBox="0 0 560 300" role="img" aria-label="Grafikon jízdního řádu"></svg></div>
+    <div class="muted" style="margin-top:8px">Grafikon zobrazuje zadané časy v pořadí stanic. Je pouze orientační.</div>
+   </div>
+  </section>
+ </div>
+</main>
+<footer>Vlastní plánovací pomůcka • Není to oficiální jízdní řád Českých drah.</footer>
+<script>
+const $=id=>document.getElementById(id);
+let stations=[];
+function makeStation(name="",arr="",dep=""){return {name,arr,dep};}
+function addStationRow(s=makeStation()){
+ stations.push(s); renderEditor();
+}
+function renderEditor(){
+ const body=$("stationRows"); body.innerHTML="";
+ stations.forEach((s,i)=>{
+  const tr=document.createElement("tr");
+  tr.innerHTML=`<td><input class="station-name" aria-label="Název stanice" data-i="${i}" data-k="name" placeholder="Název stanice"></td><td><input aria-label="Příjezd" data-i="${i}" data-k="arr" placeholder="08:25" inputmode="numeric"></td><td><input aria-label="Odjezd" data-i="${i}" data-k="dep" placeholder="08:27" inputmode="numeric"></td><td class="row-actions"><button class="btn danger small" type="button" data-remove="${i}" aria-label="Odebrat stanici">✕</button></td>`;
+  body.appendChild(tr);
+  tr.querySelectorAll("input").forEach(inp=>{inp.value=s[inp.dataset.k]||"";inp.addEventListener("input",()=>{stations[i][inp.dataset.k]=inp.value;update();});});
+ });
+ body.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{stations.splice(Number(b.dataset.remove),1);renderEditor();update();}));
+ update();
+}
+function val(id){return $(id).value.trim();}
+function update(){
+ $("pTrain").textContent=val("trainNo")||"—";
+ $("pName").textContent=val("trainName");
+ $("pOperator").textContent=val("operator");
+ $("pDate").textContent=val("date");
+ $("pRoute").textContent=val("route")||"Trasa není zadána";
+ const body=$("previewRows");body.innerHTML="";
+ if(!stations.length){body.innerHTML='<tr><td colspan="3" class="empty">Zatím nebyly přidány žádné stanice.</td></tr>';}
+ stations.forEach(s=>{const tr=document.createElement("tr");[s.name||"—",s.arr||"—",s.dep||"—"].forEach(t=>{const td=document.createElement("td");td.textContent=t;tr.appendChild(td);});body.appendChild(tr);});
+ drawGraph();
+}
+["trainNo","trainName","operator","route","date","trainType"].forEach(id=>$(id).addEventListener("input",update));
+$("addStation").addEventListener("click",()=>addStationRow());
+$("sample").addEventListener("click",()=>{stations=[makeStation("Praha hl.n.","","08:00"),makeStation("Kralupy nad Vltavou","08:25","08:27"),makeStation("Roudnice nad Labem","08:48","08:50"),makeStation("Litoměřice město","09:02","09:04"),makeStation("Ústí nad Labem hl.n.","09:20","")];renderEditor();});
+function timeMinutes(t){if(!/^\d{1,2}:\d{2}$/.test(t||""))return null;let [h,m]=t.split(":").map(Number);if(h>23||m>59)return null;return h*60+m;}
+function drawGraph(){
+ const svg=$("graph");svg.innerHTML="";
+ const valid=stations.map((s,i)=>({i,s,t:timeMinutes(s.dep)||timeMinutes(s.arr)})).filter(x=>x.t!==null);
+ const NS="http://www.w3.org/2000/svg";function el(tag,attrs,text){const n=document.createElementNS(NS,tag);Object.entries(attrs||{}).forEach(([k,v])=>n.setAttribute(k,v));if(text!==undefined)n.textContent=text;svg.appendChild(n);return n;}
+ el("rect",{x:0,y:0,width:560,height:300,fill:"#fbfdff"});
+ if(valid.length<2){el("text",{x:280,y:145,"text-anchor":"middle",fill:"#607086","font-size":14},"Zadejte časy alespoň ve dvou stanicích.");return;}
+ const min=Math.min(...valid.map(x=>x.t)),max=Math.max(...valid.map(x=>x.t));const left=62,right=535,top=28,bottom=260;
+ for(let h=Math.floor(min/60);h<=Math.ceil(max/60);h++){const x=left+(h*60-min)/(Math.max(1,max-min))*(right-left);el("line",{x1:x,y1:top,x2:x,y2:bottom,stroke:"#dce5ef","stroke-width":1});el("text",{x,y:280,"text-anchor":"middle",fill:"#607086","font-size":11},String(h%24).padStart(2,"0")+":00");}
+ const yFor=i=>valid.length===1?150:top+i/(valid.length-1)*(bottom-top);
+ valid.forEach((p,j)=>{const y=yFor(j);el("line",{x1:left,y1:y,x2:right,y2:y,stroke:"#edf1f6"});el("text",{x:8,y:y+4,fill:"#40536a","font-size":11},(p.s.name||"Stanice "+(p.i+1)).slice(0,10));});
+ const pts=valid.map((p,j)=>`${left+(p.t-min)/Math.max(1,max-min)*(right-left)},${yFor(j)}`).join(" ");
+ el("polyline",{points:pts,fill:"none",stroke:"#0756a5","stroke-width":3,"stroke-linecap":"round","stroke-linejoin":"round"});
+ valid.forEach((p,j)=>{const x=left+(p.t-min)/Math.max(1,max-min)*(right-left),y=yFor(j);el("circle",{cx:x,cy:y,r:5,fill:"#0756a5",stroke:"#fff","stroke-width":2});});
+}
+function getData(){return {version:1,trainNo:val("trainNo"),trainName:val("trainName"),operator:val("operator"),route:val("route"),date:val("date"),trainType:val("trainType"),stations};}
+function setData(d){if(!d||!Array.isArray(d.stations))throw new Error("Soubor nemá správný formát.");["trainNo","trainName","operator","route","date","trainType"].forEach(k=>{if(d[k]!==undefined)$(k).value=d[k];});stations=d.stations.map(s=>makeStation(s.name||"",s.arr||"",s.dep||""));renderEditor();}
+$("save").addEventListener("click",()=>{localStorage.setItem("vlakovyJizdniRad",JSON.stringify(getData()));$("saveStatus").textContent="Jízdní řád byl uložen v tomto prohlížeči."});
+$("load").addEventListener("click",()=>{const d=localStorage.getItem("vlakovyJizdniRad");if(!d){$("saveStatus").textContent="Není uložený žádný jízdní řád.";return;}try{setData(JSON.parse(d));$("saveStatus").textContent="Uložený jízdní řád byl načten.";}catch(e){$("saveStatus").textContent="Uložená data se nepodařilo načíst.";}});
+$("export").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(getData(),null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="jizdni-rad-"+(val("trainNo").replace(/[^a-z0-9_-]/gi,"_")||"vlak")+".json";a.click();URL.revokeObjectURL(a.href);});
+$("pdf").addEventListener("click",()=>window.print());
+$("clear").addEventListener("click",()=>{if(!confirm("Opravdu vymazat údaje z editoru?"))return;["trainNo","trainName","route","date"].forEach(id=>$(id).value="");$("operator").value="České dráhy";$("trainType").selectedIndex=0;stations=[];renderEditor();$("saveStatus").textContent="Editor byl vymazán. Dříve uložená data zůstávají v prohlížeči.";});
+stations=[makeStation("Praha hl.n.","","08:00"),makeStation("Kralupy nad Vltavou","08:25","08:27"),makeStation("Ústí nad Labem hl.n.","09:10","")];renderEditor();
+</script>
+</body>
+</html>
